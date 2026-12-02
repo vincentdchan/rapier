@@ -1,4 +1,5 @@
 use crate::math::{Point, Real, Vector};
+use na::ComplexField;
 use parry::bounding_volume::Aabb;
 
 #[cfg(feature = "f32")]
@@ -47,7 +48,8 @@ pub(crate) fn region_aabb(index: Point<RegionKey>, region_width: Real) -> Aabb {
 }
 
 pub(crate) fn region_width(depth: i8) -> Real {
-    (REGION_WIDTH_BASE * REGION_WIDTH_POWER_BASIS.powi(depth as i32)).min(MAX_AABB_EXTENT)
+    (REGION_WIDTH_BASE * ComplexField::powi(REGION_WIDTH_POWER_BASIS, depth as i32))
+        .min(MAX_AABB_EXTENT)
 }
 
 /// Computes the depth of the layer the given [`Aabb`] should be part of.
@@ -64,8 +66,8 @@ pub(crate) fn layer_containing_aabb(aabb: &Aabb) -> i8 {
     const NUM_ELEMENTS_PER_DIMENSION: Real = 10.0;
 
     let width = 2.0 * aabb.half_extents().norm() * NUM_ELEMENTS_PER_DIMENSION;
-    (width / REGION_WIDTH_BASE)
-        .log(REGION_WIDTH_POWER_BASIS)
+    // Select the math backend configured by enhanced-determinism even for a concrete Real.
+    ComplexField::log(width / REGION_WIDTH_BASE, REGION_WIDTH_POWER_BASIS)
         .round()
         .max(i8::MIN as Real)
         .min(i8::MAX as Real) as i8
