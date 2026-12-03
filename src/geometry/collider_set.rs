@@ -29,6 +29,22 @@ pub struct ColliderSet {
 }
 
 impl ColliderSet {
+    /// Exchanges a shape in a detached serialization snapshot without notifying the pipeline.
+    ///
+    /// Use this only to omit reproducible geometry when encoding a snapshot and to
+    /// restore equivalent geometry before the set is used for queries or simulation.
+    /// Existing change flags, pending modifications, and collision caches are preserved.
+    /// For a change to live geometry, use [`Collider::set_shape`] instead.
+    #[cfg(feature = "serde-serialize")]
+    pub fn replace_shape_for_serialization(
+        &mut self,
+        handle: ColliderHandle,
+        shape: parry::shape::SharedShape,
+    ) -> Option<parry::shape::SharedShape> {
+        let collider = self.colliders.get_mut(handle.0)?;
+        Some(std::mem::replace(&mut collider.shape, shape))
+    }
+
     /// Create a new empty set of colliders.
     pub fn new() -> Self {
         ColliderSet {
